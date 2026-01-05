@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Secure Passwords</title>
+    <style>
+        :root { --primary: #4a90e2; --bg: #f4f7f9; --lock: #e74c3c; }
+        body { font-family: sans-serif; background: var(--bg); padding: 15px; margin: 0; }
+        .container { max-width: 450px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); margin-top: 0; }
+        
+        /* Login Section */
+        #loginArea { text-align: center; padding: 40px 20px; }
+        input[type="password"], input[type="text"], input[type="email"] { 
+            width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; outline: none;
+        }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        .btn-blue { background: var(--primary); color: white; }
+        .btn-green { background: #2ecc71; color: white; margin-top: 10px; }
+        
+        /* Content Section */
+        #contentArea { display: none; }
+        .pass-item { 
+            background: #fff; border: 1px solid #eee; padding: 15px; border-radius: 10px; margin-bottom: 10px; position: relative;
+        }
+        .site-name { font-weight: bold; color: var(--primary); display: block; margin-bottom: 5px; font-size: 18px; }
+        .detail { font-size: 14px; color: #555; margin: 3px 0; }
+        .btn-copy { background: #eee; border: none; padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; margin-left: 5px; }
+        .btn-del { position: absolute; top: 10px; right: 10px; color: #ccc; border: none; background: none; cursor: pointer; }
+        .btn-del:hover { color: var(--lock); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="loginArea" class="card">
+        <span style="font-size: 50px;">🔐</span>
+        <h2>Master Lock</h2>
+        <p style="font-size: 13px; color: #888;">စာရင်းကြည့်ရန် Master Password ရိုက်ထည့်ပါ</p >
+        <input type="password" id="masterPass" placeholder="လျှို့ဝှက်နံပါတ်">
+        <button class="btn btn-blue" onclick="unlock()">Unlock</button>
+        <p id="error" style="color: red; font-size: 12px; display: none;">Password မှားနေပါသည်!</p >
+    </div>
+
+    <div id="contentArea">
+        <div class="card" style="margin-bottom: 20px;">
+            <h2>Add New</h2>
+            <input type="text" id="site" placeholder="လုပ်ငန်းအမည် (ဥပမာ - Facebook, Gmail)">
+            <input type="email" id="email" placeholder="Gmail / Username">
+            <input type="text" id="pass" placeholder="Password">
+            <button class="btn btn-green" onclick="saveData()">Save Now ✅</button>
+        </div>
+
+        <div id="list"></div>
+        <button class="btn" style="background: #888; color: white; margin-top: 20px;" onclick="location.reload()">Lock & Logout 🔒</button>
+    </div>
+</div>
+
+<script>
+    // စစချင်းသုံးမည့်သူအတွက် Master Password သတ်မှတ်ရန် (ပထမဆုံးတစ်ခါပဲ မေးပါမည်)
+    let master = localStorage.getItem('masterKey');
+    if (!master) {
+        let setup = prompt("စနစ်အတွက် Master Password အသစ်တစ်ခု သတ်မှတ်ပေးပါ (ဒါကို အမြဲသုံးရမှာပါ):");
+        if (setup) {
+            localStorage.setItem('masterKey', setup);
+        } else {
+            location.reload();
+        }
+    }
+
+    function unlock() {
+        const input = document.getElementById('masterPass').value;
+        const correct = localStorage.getItem('masterKey');
+        if (input === correct) {
+            document.getElementById('loginArea').style.display = 'none';
+            document.getElementById('contentArea').style.display = 'block';
+            renderList();
+        } else {
+            document.getElementById('error').style.display = 'block';
+        }
+    }
+
+    function saveData() {
+        const site = document.getElementById('site').value;
+        const email = document.getElementById('email').value;
+        const pass = document.getElementById('pass').value;
+
+        if (!site || !email || !pass) return alert("အချက်အလက်အစုံဖြည့်ပါ");
+
+        const data = JSON.parse(localStorage.getItem('mySavedPass')) || [];
+        data.push({ id: Date.now(), site, email, pass });
+        localStorage.setItem('mySavedPass', JSON.stringify(data));
+
+        // Clear input
+        document.getElementById('site').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('pass').value = '';
+        
+        renderList();
+    }
+
+    function renderList() {
+        const data = JSON.parse(localStorage.getItem('mySavedPass')) || [];
+        const listDiv = document.getElementById('list');
+        listDiv.innerHTML = "";
+
+        data.forEach(item => {
+            listDiv.innerHTML += `
+                <div class="pass-item card">
+                    <button class="btn-del" onclick="deleteData(${item.id})">✖</button>
+                    <span class="site-name">${item.site}</span>
+                    <div class="detail">📧 ${item.email} <button class="btn-copy" onclick="copyText('${item.email}')">Copy</button></div>
+                    <div class="detail">🔑 ${item.pass} <button class="btn-copy" onclick="copyText('${item.pass}')">Copy</button></div>
+                </div>
+            `;
+        });
+    }
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text);
+        alert("Copied to clipboard!");
+    }
+
+    function deleteData(id) {
+        if (confirm("ဖျက်မှာ သေချာလား?")) {
+            let data = JSON.parse(localStorage.getItem('mySavedPass')) || [];
+            data = data.filter(item => item.id !== id);
+            localStorage.setItem('mySavedPass', JSON.stringify(data));
+            renderList();
+        }
+    }
+</script>
+
+</body>
+</html>
